@@ -128,18 +128,19 @@ def plan(kind, version, engine="auto"):
         "lc": ("lc", lambda w, i, t: run_lc(w, i, t), False),
         "lc_trace": ("lc-trace", lambda w, i, t: run_lc(w, i, t, trace=True), True),
     }
+    # La traza solo se entrega si se pide explícitamente con engine=trace.
     if engine == "caomod":
-        order = ["caomod", "caomod_trace"]
+        order = ["caomod"]
     elif engine == "lc":
-        order = (["lc14", "lc14_trace"] if kind == "luraph14" and lc14 else ["lc", "lc_trace"])
+        order = ["lc14"] if kind == "luraph14" and lc14 else ["lc"]
     elif engine == "trace":
         order = ["caomod_trace", "lc_trace"] if kind != "other" else ["lc_trace"]
     elif kind == "luraph14":
-        order = ["caomod"] + (["lc14"] if lc14 else []) + ["caomod_trace"] + (["lc14_trace"] if lc14 else [])
+        order = ["caomod"] + (["lc14"] if lc14 else []) + ["lc"]
     elif kind == "luraph15":
-        order = ["caomod", "lc", "caomod_trace"]
+        order = ["caomod", "lc"]
     else:
-        order = ["lc", "lc_trace"]
+        order = ["lc"]
     return [steps[k] for k in order]
 
 
@@ -293,6 +294,8 @@ def deobfuscate(source, engine="auto", timeout=600, log_limit=6000, exclusive=No
                         text, log, how = "", "%s: %s" % (type(exc).__name__, exc), None
                 oom = OOM_MARK in log
                 ok = looks_valid(text) and not oom
+                if ok and how == "trace" and engine != "trace":
+                    ok = False      # el motor cayó a la traza por su cuenta: solo se entrega si se pidió engine=trace
                 attempts.append({"engine": name, "ok": ok, "kind": how, "oom": oom, "alone": bool(tries),
                                  "seconds": round(time.time() - s, 1), "log": log[-log_limit:]})
                 if oom and not tries and exclusive:
