@@ -180,7 +180,7 @@ def public(job, with_logs=False):
         out["memory_estimate_mb"] = job["est"]
         if job["est"] > MEM_BUDGET:
             out["note"] = ("script grande (~%d MB de RAM estimados, la máquina tiene %d MB): corre solo "
-                           "y, si no cabe, se entrega la traza" % (job["est"], MEMORY_MB))
+                           "y, si no cabe, falla (usa engine=trace para la traza)" % (job["est"], MEMORY_MB))
     return out
 
 

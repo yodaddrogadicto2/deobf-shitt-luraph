@@ -54,7 +54,7 @@
 <h2>Opciones</h2>
 <table>
 <tr><th>Parámetro</th><th>Valores</th><th></th></tr>
-<tr><td><code>engine</code></td><td><code>auto</code> · <code>caomod</code> · <code>lc</code> · <code>trace</code></td><td><code>auto</code> detecta la versión y prueba los dos motores en orden.</td></tr>
+<tr><td><code>engine</code></td><td><code>auto</code> · <code>caomod</code> · <code>lc</code> · <code>trace</code></td><td><code>auto</code> detecta la versión y prueba los motores de devirtualización en orden, sin usar nunca la traza. <code>trace</code> es el único modo que entrega la traza de comportamiento.</td></tr>
 <tr><td><code>wait</code></td><td><code>true</code> · <code>false</code></td><td><code>false</code> devuelve el <code>id</code> al instante.</td></tr>
 <tr><td><code>format</code></td><td><code>json</code> · <code>raw</code></td><td><code>raw</code> devuelve solo el código.</td></tr>
 </table>
@@ -75,7 +75,7 @@
   "seconds": 34.2,
   "attempts": [{"engine": "caomod", "ok": true, "oom": false, "seconds": 34.1}]
 }</code></pre>
-<p><b>RAM:</b> un trabajo usa unos 120 MB + 0.75 MB por KB de script (500 KB ≈ 500 MB, 1 MB ≈ 850 MB). Los trabajos grandes esperan a correr solos. Si aun así no cabe, el motor se reintenta una vez sin otros trabajos y, si sigue sin caber, se entrega la traza (≈3 veces menos RAM) con un aviso en <code>warnings</code>. <code>/health</code> dice hasta qué tamaño se reconstruye completo en esta máquina (<code>max_script_kb_full</code>).</p>
+<p><b>RAM:</b> un trabajo usa unos 120 MB + 0.75 MB por KB de script (500 KB ≈ 500 MB, 1 MB ≈ 850 MB). Los trabajos grandes esperan a correr solos. Si aun así no cabe, el motor se reintenta una vez sin otros trabajos y, si sigue sin caber, falla con un aviso en <code>warnings</code> (con <code>engine=trace</code> pides la traza, que usa ≈3 veces menos RAM). <code>/health</code> dice hasta qué tamaño se reconstruye completo en esta máquina (<code>max_script_kb_full</code>).</p>
 <p><b>Si la salida son solo comprobaciones de entorno</b> (<code>AttributeChanged</code>, <code>Changed:Connect</code>, <code>GetService</code>…) y hay <code>script_error</code>: esas líneas son el arranque de Luraph, no el script. El script real no llegó a correr; el error explica por qué.</p>
 
 <h2>Ejemplos</h2>

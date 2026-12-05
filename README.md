@@ -9,11 +9,11 @@ Dos deobfuscadores unidos en un solo servicio con API HTTP, oculto tras una ruta
 
 `engine=auto` detecta la versión y prueba en este orden:
 
-- **Luraph v14.x** → caomod → lc v14 → traza
+- **Luraph v14.x** → caomod → lc v14 → lc
 - **Luraph v15** → caomod → lc
 - **Otro (IronBrew, desconocido)** → lc
 
-Devuelve el primer resultado que ya no sea la VM de Luraph.
+Devuelve el primer resultado que ya no sea la VM de Luraph. **La traza de comportamiento nunca se usa en `auto`**: solo se entrega con `engine=trace`. Si ningún motor logra devirtualizar, la respuesta es `success: false`.
 
 Probado (Linux, Luau 0.739 parcheado):
 
@@ -53,11 +53,11 @@ Medido con el motor caomod (pico de RAM de todo el proceso):
 La regla es ~120 MB + 0.75 MB por KB. Casi todo es el reconstructor de código (Python); la traza sola usa unas 3 veces menos.
 
 - El servidor lee la RAM real del contenedor (o `MEMORY_MB`) y solo arranca un trabajo si su RAM estimada cabe junto a los que ya corren. Los grandes esperan a correr solos.
-- Si un motor se queda sin RAM (el kernel lo mata, `MemoryError`, etc.), el trabajo espera a quedar solo en la máquina y lo reintenta una vez. Si sigue sin caber, salta los motores completos y entrega la traza, con un aviso en `warnings`.
+- Si un motor se queda sin RAM (el kernel lo mata, `MemoryError`, etc.), el trabajo espera a quedar solo en la máquina y lo reintenta una vez. Si sigue sin caber, falla con `success: false` y un aviso en `warnings` (usa `engine=trace` si quieres la traza, que gasta ~3 veces menos RAM).
 - Los subprocesos tienen `oom_score_adj=1000`, así que si falta RAM el kernel mata al motor y no al servidor.
 - No se puede reconstruir "por partes": la VM de Luraph se descifra entera en un solo proceso y el reconstructor arma el script como un árbol de funciones anidadas.
 
-Con 512 MB (Railway Free) se reconstruyen completos los scripts de hasta ~320 KB. Los más grandes salen como traza.
+Con 512 MB (Railway Free) se reconstruyen completos los scripts de hasta ~320 KB. Los más grandes fallan con aviso; con `engine=trace` sale la traza.
 
 ## CPU
 
