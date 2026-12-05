@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+engines/*/bin/luau
+engines/*/bin/luau-ast
+engines/*/bin/*.exe
+**/output/
+.env

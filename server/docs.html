@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>API</title>
+<style>
+  :root { --bg:#0e1013; --panel:#161a1f; --line:#262c34; --text:#dfe4ea; --dim:#8b95a1; --acc:#7cc4ff; --ok:#6fd49a; --bad:#ff7a7a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 32px 16px 80px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 36px 0 10px; color: var(--acc); }
+  p, li { color: var(--dim); }
+  b, strong { color: var(--text); }
+  code { font: 13px/1.5 ui-monospace, "SF Mono", Consolas, monospace; background: var(--panel); padding: 1px 5px; border-radius: 4px; color: var(--text); }
+  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; overflow-x: auto; position: relative; }
+  pre code { background: none; padding: 0; }
+  .copy { position: absolute; top: 8px; right: 8px; background: var(--line); color: var(--text); border: 0; border-radius: 5px; padding: 3px 9px; font-size: 12px; cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: 500; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .tabs button { background: var(--panel); color: var(--dim); border: 1px solid var(--line); border-radius: 6px; padding: 5px 11px; cursor: pointer; }
+  .tabs button.on { color: var(--text); border-color: var(--acc); }
+  .tab { display: none; } .tab.on { display: block; }
+  input, textarea, select { width: 100%; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 9px; font: 13px ui-monospace, Consolas, monospace; }
+  textarea { min-height: 160px; resize: vertical; }
+  .row { display: grid; grid-template-columns: 1fr 160px; gap: 8px; margin: 8px 0; }
+  .go { background: var(--acc); color: #05121d; border: 0; border-radius: 6px; padding: 10px 18px; font-weight: 600; cursor: pointer; }
+  .go:disabled { opacity: .5; cursor: wait; }
+  #status { margin-left: 10px; color: var(--dim); }
+  .base { word-break: break-all; }
+</style>
+</head>
+<body>
+<main>
+<h1>Deobfuscator API</h1>
+<p>Luraph v14.7 · v14.8 · v14.9 · v15 · IronBrew 1 · traza genérica. Base URL:</p>
+<pre><code class="base" id="base">{{BASE}}</code></pre>
+<p>Todas las rutas de <code>/api</code> piden la clave en el header <code>X-API-Key</code> (o <code>?key=</code> en la URL). No compartas esta página ni la clave.</p>
+
+<h2>Endpoints</h2>
+<table>
+<tr><th>Método</th><th>Ruta</th><th>Qué hace</th></tr>
+<tr><td>POST</td><td><code>/api/deobfuscate</code></td><td>Manda el script (texto plano o JSON <code>{"script": "..."}</code>). Por defecto espera el resultado (hasta ~100 s); si tarda más responde <code>202</code> con un <code>id</code> para consultar.</td></tr>
+<tr><td>GET</td><td><code>/api/jobs/{id}</code></td><td>Estado y resultado en JSON (<code>?logs</code> incluye los logs de los motores).</td></tr>
+<tr><td>GET</td><td><code>/api/jobs/{id}/raw</code></td><td>Solo el código deobfuscado como texto.</td></tr>
+<tr><td>GET</td><td><code>/health</code></td><td>Workers, trabajos corriendo y en cola.</td></tr>
+</table>
+
+<h2>Opciones</h2>
+<table>
+<tr><th>Parámetro</th><th>Valores</th><th></th></tr>
+<tr><td><code>engine</code></td><td><code>auto</code> · <code>caomod</code> · <code>lc</code> · <code>trace</code></td><td><code>auto</code> detecta la versión y prueba los dos motores en orden.</td></tr>
+<tr><td><code>wait</code></td><td><code>true</code> · <code>false</code></td><td><code>false</code> devuelve el <code>id</code> al instante.</td></tr>
+<tr><td><code>format</code></td><td><code>json</code> · <code>raw</code></td><td><code>raw</code> devuelve solo el código.</td></tr>
+</table>
+<p>Van en la URL (<code>?engine=lc&amp;format=raw</code>) o dentro del JSON.</p>
+
+<h2>Respuesta</h2>
+<pre><code>{
+  "id": "9f0c…",
+  "status": "done",               // queued | running | done | failed
+  "success": true,
+  "output": "print(\"hola\")",    // código deobfuscado
+  "engine": "caomod",             // motor que dio el resultado
+  "result_kind": "devirtualized", // devirtualized | recovered | trace
+  "detected": {"kind": "luraph14", "version": "14.9"},
+  "script_error": null,           // error que lanzó el script al correr, si hubo
+  "warnings": [],                 // avisos: solo traza, falta de RAM, error del script
+  "memory_estimate_mb": 231,
+  "seconds": 34.2,
+  "attempts": [{"engine": "caomod", "ok": true, "oom": false, "seconds": 34.1}]
+}</code></pre>
+<p><b>RAM:</b> un trabajo usa unos 120 MB + 0.75 MB por KB de script (500 KB ≈ 500 MB, 1 MB ≈ 850 MB). Los trabajos grandes esperan a correr solos. Si aun así no cabe, el motor se reintenta una vez sin otros trabajos y, si sigue sin caber, se entrega la traza (≈3 veces menos RAM) con un aviso en <code>warnings</code>. <code>/health</code> dice hasta qué tamaño se reconstruye completo en esta máquina (<code>max_script_kb_full</code>).</p>
+<p><b>Si la salida son solo comprobaciones de entorno</b> (<code>AttributeChanged</code>, <code>Changed:Connect</code>, <code>GetService</code>…) y hay <code>script_error</code>: esas líneas son el arranque de Luraph, no el script. El script real no llegó a correr; el error explica por qué.</p>
+
+<h2>Ejemplos</h2>
+<div class="tabs" id="tabs">
+  <button data-t="curl" class="on">curl</button>
+  <button data-t="js">JavaScript</button>
+  <button data-t="discord">Bot Discord (discord.js)</button>
+  <button data-t="py">Python</button>
+  <button data-t="dpy">Bot Discord (discord.py)</button>
+</div>
+
+<div class="tab on" id="t-curl"><pre><code>curl -X POST "{{BASE}}/api/deobfuscate?format=raw" \
+  -H "X-API-Key: TU_CLAVE" \
+  --data-binary @script.lua \
+  -o deobfuscado.lua</code></pre></div>
+
+<div class="tab" id="t-js"><pre><code>const API = "{{BASE}}";
+const KEY = process.env.DEOBF_KEY;
+
+async function deobfuscate(script) {
+  let r = await fetch(`${API}/api/deobfuscate`, {
+    method: "POST",
+    headers: { "X-API-Key": KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ script }),
+  });
+  let data = await r.json();
+  // si tardó más de ~100 s, consulta hasta que termine
+  while (data.status === "queued" || data.status === "running") {
+    await new Promise(res =&gt; setTimeout(res, 5000));
+    data = await (await fetch(`${API}/api/jobs/${data.id}`, { headers: { "X-API-Key": KEY } })).json();
+  }
+  if (!data.success) throw new Error("no se pudo deobfuscar");
+  return data.output;
+}</code></pre></div>
+
+<div class="tab" id="t-discord"><pre><code>// npm i discord.js   |   node bot.js
+const { Client, GatewayIntentBits, AttachmentBuilder } = require("discord.js");
+const API = "{{BASE}}";
+const KEY = process.env.DEOBF_KEY;
+
+const client = new Client({ intents: [
+  GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent] });
+
+async function deobfuscate(script) {
+  let r = await fetch(`${API}/api/deobfuscate`, {
+    method: "POST",
+    headers: { "X-API-Key": KEY, "Content-Type": "text/plain" },
+    body: script,
+  });
+  let data = await r.json();
+  while (data.status === "queued" || data.status === "running") {
+    await new Promise(res =&gt; setTimeout(res, 5000));
+    data = await (await fetch(`${API}/api/jobs/${data.id}`, { headers: { "X-API-Key": KEY } })).json();
+  }
+  return data;
+}
+
+client.on("messageCreate", async (msg) =&gt; {
+  if (msg.author.bot || !msg.content.startsWith("!deobf")) return;
+  const file = msg.attachments.first();
+  if (!file) return msg.reply("Adjunta un archivo .lua");
+  const status = await msg.reply("Deobfuscando...");
+  const script = await (await fetch(file.url)).text();
+  const data = await deobfuscate(script);
+  if (!data.success) return status.edit("No se pudo deobfuscar este script.");
+  await status.edit({
+    content: `Listo: ${data.detected.version ?? data.detected.kind} · motor ${data.engine} · ${data.seconds}s`,
+    files: [new AttachmentBuilder(Buffer.from(data.output), { name: "deobfuscated.lua" })],
+  });
+});
+
+client.login(process.env.DISCORD_TOKEN);</code></pre></div>
+
+<div class="tab" id="t-py"><pre><code>import time, requests
+
+API = "{{BASE}}"
+KEY = "TU_CLAVE"
+
+def deobfuscate(script: str) -&gt; str:
+    h = {"X-API-Key": KEY}
+    data = requests.post(f"{API}/api/deobfuscate", json={"script": script}, headers=h, timeout=130).json()
+    while data["status"] in ("queued", "running"):
+        time.sleep(5)
+        data = requests.get(f"{API}/api/jobs/{data['id']}", headers=h, timeout=30).json()
+    if not data["success"]:
+        raise RuntimeError("no se pudo deobfuscar")
+    return data["output"]
+
+print(deobfuscate(open("script.lua", encoding="utf-8").read()))</code></pre></div>
+
+<div class="tab" id="t-dpy"><pre><code># pip install discord.py aiohttp   |   python bot.py
+import asyncio, io, os, aiohttp, discord
+
+API = "{{BASE}}"
+KEY = os.environ["DEOBF_KEY"]
+intents = discord.Intents.default(); intents.message_content = True
+bot = discord.Client(intents=intents)
+
+async def deobfuscate(session, script):
+    h = {"X-API-Key": KEY, "Content-Type": "text/plain"}
+    async with session.post(f"{API}/api/deobfuscate", data=script.encode(), headers=h) as r:
+        data = await r.json()
+    while data["status"] in ("queued", "running"):
+        await asyncio.sleep(5)
+        async with session.get(f"{API}/api/jobs/{data['id']}", headers=h) as r:
+            data = await r.json()
+    return data
+
+@bot.event
+async def on_message(msg):
+    if msg.author.bot or not msg.content.startswith("!deobf") or not msg.attachments:
+        return
+    status = await msg.reply("Deobfuscando...")
+    async with aiohttp.ClientSession() as s:
+        script = (await msg.attachments[0].read()).decode("utf-8", "replace")
+        data = await deobfuscate(s, script)
+    if not data["success"]:
+        return await status.edit(content="No se pudo deobfuscar este script.")
+    await status.edit(content=f"Listo · motor {data['engine']} · {data['seconds']}s",
+                      attachments=[discord.File(io.BytesIO(data["output"].encode()), "deobfuscated.lua")])
+
+bot.run(os.environ["DISCORD_TOKEN"])</code></pre></div>
+
+<h2>Probar aquí</h2>
+<div class="row">
+  <input id="key" type="password" placeholder="API key" autocomplete="off">
+  <select id="engine"><option>auto</option><option>caomod</option><option>lc</option><option>trace</option></select>
+</div>
+<textarea id="src" placeholder="Pega el script protegido o suelta un archivo aquí"></textarea>
+<p><button class="go" id="go">Deobfuscar</button><span id="status"></span></p>
+<pre><code id="out"></code></pre>
+</main>
+<script>
+  const BASE = document.getElementById("base").textContent.trim();
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#tabs button, .tab").forEach(e => e.classList.remove("on"));
+    b.classList.add("on"); document.getElementById("t-" + b.dataset.t).classList.add("on");
+  });
+  document.querySelectorAll("pre").forEach(pre => {
+    const b = document.createElement("button"); b.className = "copy"; b.textContent = "copiar";
+    b.onclick = () => { navigator.clipboard.writeText(pre.querySelector("code").textContent); b.textContent = "copiado"; setTimeout(() => b.textContent = "copiar", 1200); };
+    pre.appendChild(b);
+  });
+  try { document.getElementById("key").value = sessionStorage.getItem("k") || ""; } catch (e) {}
+  const src = document.getElementById("src");
+  src.addEventListener("dragover", e => e.preventDefault());
+  src.addEventListener("drop", async e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) src.value = await f.text(); });
+  const st = document.getElementById("status"), out = document.getElementById("out"), go = document.getElementById("go");
+  go.onclick = async () => {
+    const key = document.getElementById("key").value.trim();
+    try { sessionStorage.setItem("k", key); } catch (e) {}
+    if (!key || !src.value.trim()) { st.textContent = "falta la clave o el script"; return; }
+    go.disabled = true; out.textContent = ""; const t0 = Date.now();
+    const tick = setInterval(() => st.textContent = "procesando… " + Math.round((Date.now() - t0) / 1000) + " s", 500);
+    try {
+      const h = { "X-API-Key": key, "Content-Type": "application/json" };
+      let r = await fetch(BASE + "/api/deobfuscate", { method: "POST", headers: h,
+        body: JSON.stringify({ script: src.value, engine: document.getElementById("engine").value }) });
+      let d = await r.json();
+      while (d.status === "queued" || d.status === "running") {
+        await new Promise(res => setTimeout(res, 4000));
+        d = await (await fetch(BASE + "/api/jobs/" + d.id, { headers: h })).json();
+      }
+      clearInterval(tick);
+      if (d.error) { st.textContent = d.error; return; }
+      st.textContent = d.success ? `listo · ${d.detected.kind} ${d.detected.version || ""} · motor ${d.engine} (${d.result_kind}) · ${d.seconds}s` : "no se pudo deobfuscar";
+      out.textContent = d.output || JSON.stringify(d.attempts, null, 2);
+    } catch (e) { clearInterval(tick); st.textContent = "error: " + e.message; }
+    finally { go.disabled = false; }
+  };
+</script>
+</body>
+</html>
